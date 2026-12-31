@@ -1,0 +1,91 @@
+# Changelog
+
+Changes to the `fastapi-route-per-file` skill. The newest version comes first, and the numbers follow [semantic versioning](https://semver.org/).
+
+**Author:** Arturo Deutsch
+
+## [1.4.0] - 2026-12-31
+
+### Added
+
+- Swagger as part of the base: `references/swagger.md`, `core/docs.py` and a test that every route is documented.
+- The errors of each route appear in Swagger.
+- Setting to close Swagger in production.
+
+### Changed
+
+- `architecture.html` is up to date with the databases, Swagger, the optional features and the tests.
+
+### Fixed
+
+- Swagger showed error 422 in a different format from the one the API returns.
+
+## [1.3.0] - 2026-12-31
+
+### Added
+
+- Support for PostgreSQL as well as SQL Server. The menu asks for the database when creating a project.
+- Ready `database/client.py` for each one, with connections, timeouts and tests. Before, each project had to write it.
+- `references/databases.md`, with the setup and the differences.
+
+### Changed
+
+- The example calls the procedure with neutral names, without `@`.
+
+## [1.2.2] - 2026-12-31
+
+### Added
+
+- MIT License.
+- `.gitignore`, so that `.env` files and keys are not committed by mistake.
+
+### Changed
+
+- Generic names in the examples.
+- Installation steps from a cloned repository.
+
+## [1.2.1] - 2026-12-31
+
+### Changed
+
+- The whole skill is now in English: README, changelog, example code and its messages.
+
+## [1.2.0] - 2026-12-31
+
+### Added
+
+- Menu of optional features when creating a project, or with `/fastapi-route-per-file features`. The choice is saved in `docs/features.md`. The folder structure and the layers are still required.
+- Rate limiting for login and recovery codes, with Redis, code and tests.
+- Error tracking with Rollbar, with code and tests. It does not send local variables.
+- `TooManyRequests` error (429) with the `Retry-After` header.
+- Guide to general limits in Nginx and to DDoS protection before the server.
+- This changelog.
+
+### Changed
+
+- `core/errors.py` also handles unexpected errors: it logs them and answers 500 without internal details.
+- The review checklist includes rate limits and the maximum request size.
+
+## [1.1.0] - 2026-12-31
+
+### Added
+
+- `logic/` layer, with one file per use case and the same name as its route.
+- `architecture.html`, which explains the layered architecture.
+- `core/errors.py`, so that `logic/` reports errors without knowing about HTTP.
+- `references/practices.md`, with practices for sessions, passwords, several databases, audit log, cache and several languages.
+- Rule to use `def` in routes that call blocking drivers.
+
+### Changed
+
+- Routes only handle HTTP. The logic they had moves to `logic/`.
+- The rules test also checks that each layer imports only the ones below it.
+
+## [1.0.0] - 2026-12-31
+
+### Added
+
+- First version: one file per route, with its own Pydantic models.
+- Automatic loading of routes, with a token required by default and without skipping broken files.
+- Guides to create, change and split routes, define models and review a project.
+- Example route and test of the rules.

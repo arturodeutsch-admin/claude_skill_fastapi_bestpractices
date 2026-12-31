@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Arturo Deutsch">
+<title>FastAPI layered architecture</title>
+<style>
+:root{--bg:#f6f7f8;--card:#fff;--ink:#1b2430;--mut:#566270;--line:#d9dfe5;--acc:#0b6b74;--code:#eef2f4}
+@media(prefers-color-scheme:dark){:root{--bg:#12171c;--card:#1a2128;--ink:#e4e9ee;--mut:#9aa7b4;--line:#2d3741;--acc:#5fc3cc;--code:#232c35}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:36px 20px 64px}
+h1{margin:0 0 4px;font-size:30px;line-height:1.25}h2{margin:44px 0 10px;font-size:22px}h3{margin:26px 0 6px;font-size:17px}
+.by{color:var(--mut);margin:0 0 22px}
+code,pre{font-family:Consolas,Menlo,monospace;font-size:.9em}code{background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto;line-height:1.5}pre code{padding:0;background:none;overflow-wrap:normal}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600}
+td code{white-space:nowrap;overflow-wrap:normal}
+a{color:var(--acc)}
+li{margin:5px 0}
+figure{margin:20px 0}figcaption{color:var(--mut);font-size:14.5px;margin-top:10px}
+.d{display:grid;gap:0;justify-items:stretch}
+.b{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+.b b{font-family:Consolas,Menlo,monospace}.b span{display:block;color:var(--mut);font-size:14.5px;line-height:1.45}
+.main{border:2px solid var(--acc)}.out{border-style:dashed;background:none;text-align:center}
+.ar{text-align:center;color:var(--mut);font-size:14px;padding:5px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:560px){.b{padding:10px 12px}.two{gap:10px}}
+</style></head><body><main>
+
+<h1>Layered FastAPI architecture, one file per route</h1>
+<p class="by">Strategy of the <code>fastapi-route-per-file</code> skill, version 1.4.0. Author: <a href="https://www.linkedin.com/in/arturo-deutsch/">Arturo Deutsch</a>. MIT License.</p>
+
+<p><strong>The strategy is a layered (N-tier) API with a data access layer based on stored procedures, for SQL Server or PostgreSQL.</strong> It is a practical, REST-style FastAPI project: <code>logic/</code> is the application or use-case layer, and <code>services/</code> is the integration layer, with one adapter for each external system.</p>
+<p>On top of the layers, there is one rule about files: each route has its own. A developer can add or change a route without opening the ones already in production.</p>
+
+<h2>The layers</h2>
+<figure>
+<div class="d">
+<div class="b out">Client: mobile app, web page, another system</div>
+<div class="ar">↓ HTTP</div>
+<div class="b"><b>routes/</b> HTTP layer<span>URL, access, Pydantic models and documentation</span></div>
+<div class="ar">↓ plain values</div>
+<div class="b main"><b>logic/</b> Application layer<span>Use cases: business rules, order of the steps, meaning of each result</span></div>
+<div class="two">
+<div><div class="ar">↓</div><div class="b"><b>database/</b> Data access layer<span>Connections, stored procedure calls, timeouts</span></div><div class="ar">↓</div><div class="b out">SQL Server or PostgreSQL</div></div>
+<div><div class="ar">↓</div><div class="b"><b>services/</b> Integration layer<span>One adapter per external system</span></div><div class="ar">↓</div><div class="b out">E-mail, printers, other APIs</div></div>
+</div>
+</div>
+<figcaption>Calls go down, and each layer only knows the ones below it. All of them can use <code>core/</code>, which holds settings, security, errors, Swagger and the route loader.</figcaption>
+</figure>
+
+<div class="wrap"><table>
+<tr><th>Folder</th><th>Question it answers</th><th>Must not contain</th></tr>
+<tr><td><code>routes/</code></td><td>What does the client send and receive, and who may call?</td><td>SQL or business rules</td></tr>
+<tr><td><code>logic/</code></td><td>What has to happen, and in what order?</td><td>FastAPI, URLs or HTTP codes</td></tr>
+<tr><td><code>database/</code></td><td>How is a procedure called?</td><td>Decisions about what a result means</td></tr>
+<tr><td><code>services/</code></td><td>How do we talk to that external system?</td><td>Business rules or database calls</td></tr>
+<tr><td><code>core/</code></td><td>What does the whole project share?</td><td>Imports from the other layers</td></tr>
+</table></div>
+
+<h3>Why <code>logic/</code> and <code>services/</code> are separate</h3>
+<p>In many projects, “services” means business logic. Here it does not. <code>logic/</code> decides that a report must be sent, to whom and when. <code>services/</code> only knows how to deliver an e-mail through the current provider. If the provider changes, one adapter changes and no business rule is touched.</p>
+
+<h3>Why it is “pragmatic”</h3>
+<ul>
+<li><strong>The stored procedures are part of the design.</strong> They already hold much of the data logic and other systems use them, so the API calls them instead of copying them into an ORM.</li>
+<li><strong>There is no repository layer.</strong> The procedure already separates the API from the tables. Another layer would only repeat its name.</li>
+<li><strong><code>logic/</code> uses <code>database/</code> directly.</strong> A strict Clean or Hexagonal architecture would put an interface between them. Here, passing the connection as a parameter is enough to replace it in tests.</li>
+<li><strong>It is REST-style, not pure REST.</strong> It uses JSON, HTTP codes and clear URLs, but many operations are actions, such as “register a loan”.</li>
+</ul>
+
+<h2>One file per route</h2>
+<pre><code>main.py                           creates the app and loads each area
+core/                             settings, security, errors, Swagger, loader
+database/client.py                SQL Server or PostgreSQL
+services/                         one adapter per external system
+logic/loans/register_loan.py      the use case
+routes/loans/register_loan.py     URL, access, Request and Response
+tests/loans/test_register_loan.py
+tests/test_route_files.py         checks the layers
+tests/test_swagger.py             checks the documentation
+docs/features.md                  database and features chosen</code></pre>
+<p>The three <code>register_loan</code> files share a name, so everything about a route is easy to find. Four decisions keep routes independent:</p>
+<ul>
+<li><strong>Models are not shared.</strong> A model used by twenty routes means that one change can break twenty routes. Repeating a few fields is cheaper.</li>
+<li><strong>Routes load automatically.</strong> There is no central list to edit, which also avoids Git conflicts.</li>
+<li><strong>Routes and use cases do not import each other.</strong> What an area really shares is in its <code>_shared.py</code>.</li>
+<li><strong>A broken file stops the start.</strong> If the loader skipped it, the API would look healthy with a route missing.</li>
+</ul>
+
+<h2>A request, step by step</h2>
+<p>A handheld records a loan with <code>POST /loans/register</code>:</p>
+<ol>
+<li><strong><code>core/</code></strong> validates the token and gets the user.</li>
+<li><strong><code>routes/</code></strong> validates the data with Pydantic. If the project is missing, it answers 422 and nothing else runs.</li>
+<li><strong><code>logic/</code></strong> checks that the user has access to that project, then asks for the procedure to be run.</li>
+<li><strong><code>database/</code></strong> sends the values as parameters, applies the timeout and returns the rows.</li>
+<li><strong><code>logic/</code></strong> interprets the rows: recorded, or rejected because the item is already on loan.</li>
+<li><strong><code>routes/</code></strong> returns the <code>Response</code> model. If there was an error, <code>core/</code> turns it into its HTTP code.</li>
+</ol>
+
+<h3>The route: only HTTP</h3>
+<pre><code>class Request(StrictRequest):
+    project_id: int = Field(gt=0, description="Project", examples=[1])
+    operation: Literal["loan", "return"] = Field(description="Loan or return")
+    rfids: list[Epc] = Field(min_length=1, max_length=5000, description="RFID codes")
+
+
+@router.post(
+    "/register",
+    response_model=Response,
+    summary="Records a loan or a return",
+    responses=error_responses(403, 409, 503),
+)
+def register_loan(body: Request, user: ..., db: ...) -&gt; dict:
+    return use_case.register_loan(
+        db, user_id=user.id, allowed_projects=user.project_ids, **body.model_dump()
+    )</code></pre>
+
+<h3>The use case: only the business</h3>
+<pre><code>def register_loan(db, *, user_id, allowed_projects, project_id, operation, rfids) -&gt; dict:
+    if project_id not in allowed_projects:
+        raise NotAllowed("You do not have access to this project")
+    rows = db.call("loans.register_loan", {...}, timeout=30)
+    if not rows:
+        raise ServiceUnavailable("The database did not return a result")
+    if rows[0]["code"] &lt; 0:
+        raise Conflict(rows[0]["message"])
+    return {"code": rows[0]["code"], "message": rows[0]["message"]}</code></pre>
+<p>The use case does not know about HTTP, so it can be tested without a server, and a scheduled task could also use it. These are shortened versions; the complete files are in <code>assets/</code>.</p>
+
+<h2>SQL Server or PostgreSQL</h2>
+<p>The skill has a client for each one, with the same <code>db.call(...)</code>. Routes and use cases are written the same way, and only <code>database/client.py</code> is different.</p>
+<div class="wrap"><table>
+<tr><th></th><th>SQL Server</th><th>PostgreSQL</th></tr>
+<tr><td>What is called</td><td>A stored procedure</td><td>A function that returns rows</td></tr>
+<tr><td>Transaction</td><td>The procedure controls it</td><td>Each call is one transaction</td></tr>
+<tr><td>Driver</td><td><code>pyodbc</code> and the ODBC driver of the system</td><td><code>psycopg</code></td></tr>
+</table></div>
+
+<h2>Errors</h2>
+<p><code>logic/</code> says what happened, and <code>core/errors.py</code> decides the code:</p>
+<div class="wrap"><table>
+<tr><th>Situation</th><th>Raised by</th><th>HTTP code</th></tr>
+<tr><td>Missing or invalid token</td><td><code>core/</code></td><td>401</td></tr>
+<tr><td>No access to that project</td><td><code>logic/</code></td><td>403</td></tr>
+<tr><td>The item does not exist</td><td><code>logic/</code></td><td>404</td></tr>
+<tr><td>The procedure rejected the operation</td><td><code>logic/</code></td><td>409</td></tr>
+<tr><td>Invalid field</td><td>Pydantic, in <code>routes/</code></td><td>422</td></tr>
+<tr><td>Too many attempts</td><td><code>services/</code></td><td>429</td></tr>
+<tr><td>Database or service unavailable</td><td><code>database/</code>, <code>services/</code> or <code>logic/</code></td><td>503</td></tr>
+<tr><td>Anything unexpected</td><td>Any layer</td><td>500</td></tr>
+</table></div>
+<p>Messages never include table names, SQL text or answers from other systems. The detail goes to the log.</p>
+
+<h2>Swagger</h2>
+<p><strong>Every new route is documented from its own file</strong>, so the documentation changes together with the code. FastAPI creates the page in <code>/docs</code>.</p>
+<ul>
+<li><strong>What it shows:</strong> a summary, every field with its description and limits, the answer, and the errors that the route can give.</li>
+<li><strong>Trying a route:</strong> the <strong>Authorize</strong> button accepts the token of the login. It runs the real operation.</li>
+<li><strong>In production it is closed by default</strong>, because it would show every route to anyone. Closing it does not replace the token.</li>
+</ul>
+
+<h2>New and existing routes</h2>
+<div class="wrap"><table>
+<tr><th></th><th>New routes</th><th>Existing routes</th></tr>
+<tr><td>Validation</td><td>Strict, with Pydantic</td><td>As before, until clients are confirmed</td></tr>
+<tr><td>HTTP codes</td><td>The real one</td><td>As before, even if errors use 200</td></tr>
+<tr><td>Response</td><td>Declared model</td><td>Same fields and format</td></tr>
+<tr><td>Swagger</td><td>Complete, checked by a test</td><td>Improved without changing the answer</td></tr>
+<tr><td>To change them</td><td>In their own files</td><td>A new version, such as <code>/v2</code></td></tr>
+</table></div>
+
+<h2>How the rules are kept</h2>
+<ul>
+<li><strong>The test <code>test_route_files.py</code></strong> reads the imports. It fails if a layer uses one above it, if <code>logic/</code> imports FastAPI, or if two routes depend on each other.</li>
+<li><strong>The test <code>test_swagger.py</code></strong> fails if a route has no summary, response model or field descriptions.</li>
+<li><strong>The list of public routes</strong> is in <code>test_route_files.py</code>. Opening a route to the public is a visible decision in the review.</li>
+<li><strong>The loader</strong> requires a token by default, and refuses broken files and repeated URLs.</li>
+</ul>
+<p>These checks only protect production if they run before every deployment, ideally on each pull request.</p>
+
+<h2>What is required and what is optional</h2>
+<p><strong>The structure is required</strong>: folders, layers, one file per route, token by default, Swagger and the tests that check them. A database must be chosen, SQL Server or PostgreSQL.</p>
+<p><strong>The rest is chosen from a menu.</strong> When a project is created, the skill asks for the database, SQL Server or PostgreSQL, and which features to include. It adds only those and records the choice in <code>docs/features.md</code>. The menu can be opened again with <code>/fastapi-route-per-file features</code>.</p>
+<div class="wrap"><table>
+<tr><th>Feature</th><th>What it does</th><th>Needs</th></tr>
+<tr><td>Rate limiting</td><td>Limits attempts of login and recovery codes</td><td>Redis</td></tr>
+<tr><td>Sessions with logout</td><td>Closes a session before its token expires</td><td>Redis</td></tr>
+<tr><td>Password migration</td><td>Moves from MD5 to bcrypt or Argon2</td><td>Finding every system that reads them</td></tr>
+<tr><td>Error tracking</td><td>Sends unexpected errors to Rollbar or Sentry</td><td>An account</td></tr>
+<tr><td>Audit log</td><td>Saves each request, with an ID</td><td>A database for the records</td></tr>
+<tr><td>Database health</td><td>Answers 503 at once if the database is down</td><td>Nothing else</td></tr>
+<tr><td>Several databases</td><td>One database per client or project</td><td>A table with their names</td></tr>
+<tr><td>Read cache</td><td>Copy of queries that are read a lot</td><td>Redis</td></tr>
+<tr><td>Several languages</td><td>Messages by code and language</td><td>A table or file with the texts</td></tr>
+</table></div>
+<p>Both databases, rate limiting and Rollbar come with code and tests. The others are written for each project.</p>
+
+<h3>Three levels of protection</h3>
+<ul>
+<li><strong>DDoS: before the server.</strong> A service such as Cloudflare or the hosting provider. The API cannot stop this traffic, because it has already arrived.</li>
+<li><strong>General limits: in the proxy.</strong> Requests per address, maximum size and timeouts, for example in Nginx.</li>
+<li><strong>Login and recovery codes: in the API.</strong> Attempts by user and by address, counted in Redis so that all the processes share them.</li>
+</ul>
+
+<h2>How each feature should be built</h2>
+<p>These practices come from reviewing working FastAPI projects. The details are in <code>references/practices.md</code>.</p>
+<div class="wrap"><table>
+<tr><th>Need</th><th>Practice</th><th>Layer</th></tr>
+<tr><td>Stop password guessing</td><td>Limits by user and address, called before checking the password</td><td><code>logic/</code>, <code>services/</code></td></tr>
+<tr><td>Log out or close a session</td><td>Active sessions in a shared store, checked in one place</td><td><code>core/</code></td></tr>
+<tr><td>Leave MD5 behind</td><td>Change each password to bcrypt or Argon2 at login, after finding every system that reads it</td><td><code>logic/</code></td></tr>
+<tr><td>One database per client</td><td>Name taken from the main database, access checked, connections reused</td><td><code>database/</code></td></tr>
+<tr><td>Procedures that print messages</td><td>Advance to the first result with columns</td><td><code>database/</code></td></tr>
+<tr><td>Follow a request</td><td>ID in every log line and in a response header</td><td><code>core/</code></td></tr>
+<tr><td>Audit without delaying the client</td><td>Limited queue and a separate task that writes the records</td><td><code>core/</code>, <code>database/</code></td></tr>
+<tr><td>Know about errors</td><td>Rollbar or Sentry through an adapter that never stops the API</td><td><code>services/</code></td></tr>
+<tr><td>Do not wait for a database that is down</td><td>Periodic check and an immediate 503</td><td><code>database/</code></td></tr>
+<tr><td>Lists read very often</td><td>Copy in Redis that is not replaced by an empty result</td><td><code>services/</code></td></tr>
+<tr><td>Several languages</td><td>Message codes, with the texts in a table</td><td><code>logic/</code></td></tr>
+<tr><td>Slow queries</td><td><code>def</code> routes with blocking drivers, so one does not stop the rest</td><td><code>routes/</code></td></tr>
+</table></div>
+
+<h2>What it costs</h2>
+<ul>
+<li><strong>More files and some repeated code.</strong> It is the price of independent routes.</li>
+<li><strong>Shared layers still carry risk.</strong> A change in <code>core/</code>, <code>database/</code> or <code>services/</code> can affect every route and needs a stricter review.</li>
+<li><strong>All the routes run in one process.</strong> The files are separate, but a serious failure or an overload still affects them all.</li>
+<li><strong>It depends on the chosen database.</strong> Much of the logic is in its procedures. Moving from SQL Server to PostgreSQL means rewriting them, even though the routes stay the same.</li>
+</ul>
+<p>For an API with three or four simple routes, this is more structure than needed. It pays off when there are many routes, several developers, or clients that cannot be updated at the same time as the API.</p>
+
+<h2>Add a route</h2>
+<ol>
+<li>Confirm the procedure, its parameters, columns and error codes, and who may call it.</li>
+<li>Create the file in <code>routes/&lt;area&gt;/</code> with its models, summary, field descriptions and errors.</li>
+<li>Create the file with the same name in <code>logic/&lt;area&gt;/</code>.</li>
+<li>Test a valid request, an invalid one, one without a token, an empty result, a controlled error and a database error.</li>
+<li>Run all the tests, look at the route in Swagger, and check that no other route changed.</li>
+</ol>
+</main></body></html>
