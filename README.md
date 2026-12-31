@@ -2,16 +2,16 @@
 
 Claude Code skill to create, extend, split and review FastAPI APIs with **one file per route**. The architecture is layered (N-tier): `routes/` handles HTTP and defines the Pydantic models, `logic/` holds the use cases, `database/` calls the stored procedures of SQL Server or PostgreSQL and `services/` connects to external systems. This way, adding or changing a route does not touch the ones already in production.
 
-The full strategy is explained in [architecture.html](architecture.html).
+**The full strategy is explained in [architecture.md](architecture.md)**, which can be read here on GitHub. The same content is in [architecture.html](architecture.html), to open in a browser after downloading it.
 
-**Author:** [Arturo Deutsch](https://www.linkedin.com/in/arturo-deutsch/) · **Version:** 1.4.0 · **License:** [MIT](LICENSE) · [Changelog](CHANGELOG.md)
+**Author:** [Arturo Deutsch](https://www.linkedin.com/in/arturo-deutsch/) · **Version:** 1.4.1 · **License:** [MIT](LICENSE) · [Changelog](CHANGELOG.md)
 
 ## Installation
 
 For all your projects:
 
 ```bash
-git clone <repository-url> fastapi-route-per-file
+git clone https://github.com/arturodeutsch/claude_skill_fastapi_bestpractices.git fastapi-route-per-file
 cd fastapi-route-per-file
 mkdir -p ~/.claude/skills/fastapi-route-per-file
 cp -r SKILL.md references assets ~/.claude/skills/fastapi-route-per-file/
@@ -55,7 +55,8 @@ Rate limiting does not protect against DDoS attacks: those are stopped before th
 
 | File | Purpose |
 |---|---|
-| `architecture.html` | Explanation of the architecture for people |
+| `architecture.md` | Explanation of the architecture for people |
+| `architecture.html` | The same explanation as a web page |
 | `CHANGELOG.md` | Changes in each version |
 | `LICENSE` | MIT License |
 | `SKILL.md` | Main rules and steps |

@@ -4,6 +4,16 @@ Changes to the `fastapi-route-per-file` skill. The newest version comes first, a
 
 **Author:** Arturo Deutsch
 
+## [1.4.1] - 2026-12-31
+
+### Added
+
+- `architecture.md`, with the same content as `architecture.html`, to read it directly on GitHub.
+
+### Changed
+
+- The README links to the Markdown version and has the address of the repository.
+
 ## [1.4.0] - 2026-12-31
 
 ### Added

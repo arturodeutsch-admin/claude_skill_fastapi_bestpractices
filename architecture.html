@@ -27,7 +27,7 @@ figure{margin:20px 0}figcaption{color:var(--mut);font-size:14.5px;margin-top:10p
 </style></head><body><main>
 
 <h1>Layered FastAPI architecture, one file per route</h1>
-<p class="by">Strategy of the <code>fastapi-route-per-file</code> skill, version 1.4.0. Author: <a href="https://www.linkedin.com/in/arturo-deutsch/">Arturo Deutsch</a>. MIT License.</p>
+<p class="by">Strategy of the <code>fastapi-route-per-file</code> skill, version 1.4.1. Author: <a href="https://www.linkedin.com/in/arturo-deutsch/">Arturo Deutsch</a>. MIT License.</p>
 
 <p><strong>The strategy is a layered (N-tier) API with a data access layer based on stored procedures, for SQL Server or PostgreSQL.</strong> It is a practical, REST-style FastAPI project: <code>logic/</code> is the application or use-case layer, and <code>services/</code> is the integration layer, with one adapter for each external system.</p>
 <p>On top of the layers, there is one rule about files: each route has its own. A developer can add or change a route without opening the ones already in production.</p>

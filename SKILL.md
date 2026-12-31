@@ -4,14 +4,14 @@ description: Build, extend, split and review layered (N-tier) FastAPI backends i
 license: MIT
 metadata:
   author: Arturo Deutsch
-  version: 1.4.0
+  version: 1.4.1
 ---
 
 # FastAPI in layers: one file per route
 
 Author: Arturo Deutsch
 
-A layered (N-tier) API with a data access layer based on stored procedures, for SQL Server or PostgreSQL. The goal is that adding or changing a route never touches another route that is already in production. `architecture.html` explains the strategy to people.
+A layered (N-tier) API with a data access layer based on stored procedures, for SQL Server or PostgreSQL. The goal is that adding or changing a route never touches another route that is already in production. `architecture.md` explains the strategy to people.
 
 ## Layers
 
