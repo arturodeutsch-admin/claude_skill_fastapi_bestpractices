@@ -11,7 +11,7 @@ Claude Code skill to create, extend, split and review FastAPI APIs with **one fi
 For all your projects:
 
 ```bash
-git clone https://github.com/arturodeutsch/claude_skill_fastapi_bestpractices.git fastapi-route-per-file
+git clone https://github.com/arturodeutsch-admin/claude_skill_fastapi_bestpractices.git fastapi-route-per-file
 cd fastapi-route-per-file
 mkdir -p ~/.claude/skills/fastapi-route-per-file
 cp -r SKILL.md references assets ~/.claude/skills/fastapi-route-per-file/
