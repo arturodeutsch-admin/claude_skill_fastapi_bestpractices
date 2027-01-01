@@ -27,8 +27,9 @@ Never write passwords, keys or personal data in the report.
 - Is the user, client and project of the body checked against the token?
 - Is there a limit of attempts for login and recovery codes? Does a route really call it, and is the count shared by all the processes?
 - Is there a maximum request size?
+- Are sessions and failed logins in Redis, or in the memory of one process? Does a login in one server work in another?
 - Is the session checked in one place, or copied in each route? Does logout work after a restart?
-- Limit of login attempts. Passwords with Argon2 or bcrypt, not MD5.
+- Passwords with Argon2 or bcrypt, not MD5.
 - Signing key of at least 32 random bytes, different in each environment.
 - Swagger and `/openapi.json` closed to the public in production.
 - Swagger shows a summary, the fields and the real errors of each route, without real data in the examples.
@@ -49,6 +50,7 @@ Never write passwords, keys or personal data in the report.
 - The health check answers even if the database is slow, and another one checks the database.
 - Long reports run outside of the request.
 - What happens during a restart or if the server fails.
+- What happens if Redis fails: the API keeps working, does not wait for each timeout, and someone finds out.
 
 **Logs and monitoring**
 - Each request has an ID, user, result code and duration.
@@ -60,7 +62,8 @@ Never write passwords, keys or personal data in the report.
 - No copies of `.env` in git, nor passwords as default values in the code.
 - Exact package versions, the same in every environment.
 - Tests, linter and vulnerability scan on every pull request.
-- The process does not run as root. `.env` is readable only by its user.
+- The process, and the pm2 that starts it, run as a restricted user without login, not as root. See [deployment.md](deployment.md).
+- That user cannot change the code, use `sudo` or `docker`, or read other projects. Only it and the administrators can read `.env`.
 - Tagged versions and a written way to go back.
 
 **Tests**

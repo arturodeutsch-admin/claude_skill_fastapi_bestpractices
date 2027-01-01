@@ -1,10 +1,10 @@
 ---
 name: fastapi-route-per-file
-description: Build, extend, split and review layered (N-tier) FastAPI backends in which every route has its own file with its Pydantic models, its use case has its own file in logic/, data access goes through stored procedures and services/ holds the adapters to external systems. Use when adding or changing a route or endpoint, creating a FastAPI project, splitting a large routes, logic or models file, migrating an API to Python, defining Pydantic models for a route, choosing optional features such as rate limiting or Rollbar, or reviewing the structure, security or architecture of a Python API, especially one that uses SQL Server or PostgreSQL.
+description: Build, extend, split and review layered (N-tier) FastAPI backends in which every route has its own file with its Pydantic models, its use case has its own file in logic/, data access goes through stored procedures and services/ holds the adapters to external systems. Use when adding or changing a route or endpoint, creating a FastAPI project, splitting a large routes, logic or models file, migrating an API to Python, defining Pydantic models for a route, adding login, sessions or attempt limits with Redis, choosing optional features such as Rollbar, or reviewing the structure, security or architecture of a Python API, especially one that uses SQL Server or PostgreSQL.
 license: MIT
 metadata:
   author: Arturo Deutsch
-  version: 1.4.1
+  version: 1.5.0
 ---
 
 # FastAPI in layers: one file per route
@@ -36,8 +36,8 @@ Imports go down only: `routes` → `logic` → `database` and `services` → `co
 7. **New routes validate with Pydantic.** Existing routes keep their current behaviour until their clients are confirmed.
 8. **Never skip a file that fails to load.** The application must not start, and the tests must catch it before deployment.
 9. **Use `def`, not `async def`, when the route calls a blocking driver** such as `pyodbc`, `psycopg` or `requests`. In an `async def` route, one slow query stops all the others.
-
 10. **Every new route is documented in Swagger** from its own file: summary, response model, field descriptions and errors. See [references/swagger.md](references/swagger.md).
+11. **Sessions and failed logins live in Redis**, shared by all the servers, in every API with a login. If Redis fails, the API keeps working and logs an error. See [references/auth.md](references/auth.md).
 
 ## Layout
 
@@ -73,10 +73,11 @@ Look at the project first and follow what it already has:
 ### Create a project
 
 1. Create the structure above. It is not optional.
-2. Show the menu in [references/features.md](references/features.md) so that the user chooses the database, SQL Server or PostgreSQL, and the optional features: rate limiting, sessions, error tracking, audit log and others. Wait for the answer before installing or writing any of them.
+2. Show the menu in [references/features.md](references/features.md) so that the user chooses the database, SQL Server or PostgreSQL, and the optional features: error tracking, audit log and others. Wait for the answer before installing or writing any of them.
 3. Set up the database following [references/databases.md](references/databases.md).
 4. Set up Swagger following [references/swagger.md](references/swagger.md), closed by default in production.
-5. Add only what was chosen, and record it in `docs/features.md`.
+5. If the API has a login, add the sessions and the limit of attempts following [references/auth.md](references/auth.md). They are not optional.
+6. Add only what was chosen, and record it in `docs/features.md`.
 
 Show the same menu when the user asks to add or remove features. Do not show it when adding a route.
 
@@ -102,6 +103,14 @@ Follow the steps in [references/route-files.md](references/route-files.md#splitt
 
 Follow [references/features.md](references/features.md), and read its section in [references/practices.md](references/practices.md) first.
 
+### Add or change a login
+
+Follow [references/auth.md](references/auth.md). If the API is already in use, tell the user first that everyone will have to log in once.
+
+### Run it on a server
+
+With pm2, under its own restricted user without login, never as root. Follow [references/deployment.md](references/deployment.md), and include `ecosystem.config.js` in new projects.
+
 ### Review a project
 
 Use [references/review.md](references/review.md). Report only what the code or a test shows, with file and line.
@@ -117,6 +126,8 @@ Use [references/review.md](references/review.md). Report only what the code or a
 
 ## Avoid
 
+- Running the API, or its pm2, as root or as a person's user.
+- Sessions, attempts or any other shared state in the memory of the process.
 - A central list that must be edited for each new route.
 - A general model with fields for many routes.
 - Microservices, queues, caches, an ORM or a repository layer without a measured problem that they solve.

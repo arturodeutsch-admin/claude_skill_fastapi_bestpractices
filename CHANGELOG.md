@@ -4,6 +4,27 @@ Changes to the `fastapi-route-per-file` skill. The newest version comes first, a
 
 **Author:** Arturo Deutsch
 
+## [1.5.0] - 2027-01-01
+
+### Added
+
+- Sessions in Redis, with code and tests: a login in one server is valid in all of them.
+- `core/security.py`, with the token and `require_user`. Before, each project had to write it.
+- If Redis fails, the API keeps working: tokens are accepted by their signature and expiry, attempts are not limited, and an error is logged. Redis is not asked again for five seconds.
+- A wrong Redis password or an invalid `REDIS_URL` stops the start, without showing the password.
+- `references/auth.md`, with the setup, several servers and how to apply it to an API already in use.
+- `references/deployment.md`: how to run the API with pm2 under a restricted user without login, and how to move one that runs as root.
+
+### Changed
+
+- Sessions and the limit of login attempts are no longer optional: every API with a login has them. They were removed from the menu.
+- The review checklist covers sessions in Redis, what happens if it fails, and the user that runs the API.
+- The code moved from `assets/optional/rate_limiting/` to `assets/auth/`. `RateLimiter` now receives a `RedisStore`.
+
+### Fixed
+
+- `test_swagger.py` rejected a public login that documents its error 401.
+
 ## [1.4.1] - 2026-12-31
 
 ### Added

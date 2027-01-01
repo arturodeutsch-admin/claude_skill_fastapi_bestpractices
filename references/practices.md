@@ -1,19 +1,12 @@
 # Practices for real projects
 
-Contents: [Rate limits](#rate-limits) · [Sessions](#sessions-and-logout) · [Passwords](#passwords) · [Several databases](#several-databases) · [Stored procedures](#stored-procedures) · [HTTP codes](#http-codes) · [Request ID](#request-id) · [Audit log](#audit-log) · [Error tracking](#error-tracking) · [Database health](#database-health) · [Read cache](#read-cache) · [Languages](#messages-in-several-languages) · [Startup](#startup)
+Contents: [Rate limits](#rate-limits) · [Passwords](#passwords) · [Several databases](#several-databases) · [Stored procedures](#stored-procedures) · [HTTP codes](#http-codes) · [Request ID](#request-id) · [Audit log](#audit-log) · [Error tracking](#error-tracking) · [Database health](#database-health) · [Read cache](#read-cache) · [Languages](#messages-in-several-languages) · [Startup](#startup)
 
-Each one solves a specific need. Do not add them all by default: the user chooses in the menu of [features.md](features.md).
+Each one solves a specific need. Do not add them all by default: the user chooses in the menu of [features.md](features.md). Login, sessions and the limit of attempts are not optional: they are in [auth.md](auth.md).
 
 ## Rate limits
 
-**Login and recovery codes: inside the API.** Use `assets/optional/rate_limiting/`. It counts in Redis, because a count in memory is lost on restart and each process has its own.
-
-- Create one client when the application starts, with `connect(url)`. The default client retries for about ten seconds when Redis is down.
-- Call `check_attempts` before looking at the password or code, and `clear_attempts` after a correct one. A limit that no route calls protects nothing: test it through the route.
-- Limit by user and address together, by user, and by address. The limit by address must be high, because many devices may share one.
-- Answer 429 with `Retry-After`, and the same message whether the user exists or not.
-- Take the address from `request.client.host` in the route and pass it to `logic/`. Behind a proxy, start uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>`. Do not read `X-Forwarded-For` directly: the client can invent it.
-- If Redis fails, attempts are allowed and an error is logged. Watch for that error. A project that prefers to stop logins must decide it on purpose.
+**Login and recovery codes: inside the API**, counted in Redis. Required in every API with a login: see [auth.md](auth.md).
 
 **General limits: in the proxy**, before the request reaches Python. An example for Nginx, to adjust after looking at the real traffic:
 
@@ -33,15 +26,6 @@ location / {
 ```
 
 **DDoS: outside the server.** When the traffic reaches the API, it has already used the connection. It needs a service such as Cloudflare or the protection of the hosting provider. Never say that a rate limit protects from DDoS.
-
-## Sessions and logout
-
-A JWT is valid until it expires. If users must be able to log out, or an administrator must be able to close a session, keep the active sessions in a shared store such as Redis, with an expiry.
-
-- Validate the session **in one dependency** (`require_user`), never with code copied into each route. It checks the signature, that the session is active and the client, and returns the user.
-- Create and validate the token with the same `iss` and `aud`, and test both functions together.
-- Use an ID inside the token (`jti`) as the key of the session, not the whole token: whoever reads the keys could use it.
-- A list of closed tokens in the memory of the process is lost on each restart and does not work with several processes.
 
 ## Passwords
 

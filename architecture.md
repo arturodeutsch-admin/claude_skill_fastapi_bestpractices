@@ -1,6 +1,6 @@
 # Layered FastAPI architecture, one file per route
 
-Strategy of the `fastapi-route-per-file` skill, version 1.4.1. Author: [Arturo Deutsch](https://www.linkedin.com/in/arturo-deutsch/). MIT License.
+Strategy of the `fastapi-route-per-file` skill, version 1.5.0. Author: [Arturo Deutsch](https://www.linkedin.com/in/arturo-deutsch/). MIT License.
 
 **The strategy is a layered (N-tier) API with a data access layer based on stored procedures, for SQL Server or PostgreSQL.** It is a practical, REST-style FastAPI project: `logic/` is the application or use-case layer, and `services/` is the integration layer, with one adapter for each external system.
 
@@ -156,6 +156,18 @@ The skill has a client for each one, with the same `db.call(...)`. Routes and us
 
 Messages never include table names, SQL text or answers from other systems. The detail goes to the log.
 
+## Login and sessions
+
+In every API with a login, **sessions and failed logins are kept in Redis**, shared by all the servers. A user can log in to one server and the load balancer can send the next request to another.
+
+| | With Redis | If Redis fails |
+|---|---|---|
+| Token | Signature, expiry and session | Signature and expiry |
+| Login attempts | Limited by user and by address | Not limited |
+| Logout | Closes the session in all the servers | Answers 503 |
+
+**A Redis failure does not stop the API**, but it lowers the protection, so the error in the log needs an alert. Users who log in during the failure must do it again when Redis is back. The details are in [references/auth.md](references/auth.md).
+
 ## Swagger
 
 **Every new route is documented from its own file**, so the documentation changes together with the code. FastAPI creates the page in `/docs`.
@@ -185,14 +197,12 @@ These checks only protect production if they run before every deployment, ideall
 
 ## What is required and what is optional
 
-**The structure is required**: folders, layers, one file per route, token by default, Swagger and the tests that check them. A database must be chosen, SQL Server or PostgreSQL.
+**The structure is required**: folders, layers, one file per route, token by default, Swagger and the tests that check them. An API with a login also needs its sessions in Redis. A database must be chosen, SQL Server or PostgreSQL.
 
 **The rest is chosen from a menu.** When a project is created, the skill asks for the database, SQL Server or PostgreSQL, and which features to include. It adds only those and records the choice in `docs/features.md`. The menu can be opened again with `/fastapi-route-per-file features`.
 
 | Feature | What it does | Needs |
 |---|---|---|
-| Rate limiting | Limits attempts of login and recovery codes | Redis |
-| Sessions with logout | Closes a session before its token expires | Redis |
 | Password migration | Moves from MD5 to bcrypt or Argon2 | Finding every system that reads them |
 | Error tracking | Sends unexpected errors to Rollbar or Sentry | An account |
 | Audit log | Saves each request, with an ID | A database for the records |
@@ -201,7 +211,7 @@ These checks only protect production if they run before every deployment, ideall
 | Read cache | Copy of queries that are read a lot | Redis |
 | Several languages | Messages by code and language | A table or file with the texts |
 
-Both databases, rate limiting and Rollbar come with code and tests. The others are written for each project.
+Both databases, the login and Rollbar come with code and tests. The others are written for each project.
 
 ### Three levels of protection
 
@@ -216,7 +226,7 @@ These practices come from reviewing working FastAPI projects. The details are in
 | Need | Practice | Layer |
 |---|---|---|
 | Stop password guessing | Limits by user and address, called before checking the password | `logic/`, `services/` |
-| Log out or close a session | Active sessions in a shared store, checked in one place | `core/` |
+| Log out or close a session | Active sessions in Redis, checked in one place | `core/`, `services/` |
 | Leave MD5 behind | Change each password to bcrypt or Argon2 at login, after finding every system that reads it | `logic/` |
 | One database per client | Name taken from the main database, access checked, connections reused | `database/` |
 | Procedures that print messages | Advance to the first result with columns | `database/` |
@@ -227,6 +237,19 @@ These practices come from reviewing working FastAPI projects. The details are in
 | Lists read very often | Copy in Redis that is not replaced by an empty result | `services/` |
 | Several languages | Message codes, with the texts in a table | `logic/` |
 | Slow queries | `def` routes with blocking drivers, so one does not stop the rest | `routes/` |
+
+## How it runs
+
+**With pm2, under its own user without login, never as root.** If the API or a package has a flaw, the attacker gets only what that user can do.
+
+| | The restricted user |
+|---|---|
+| Code | Can read it, not change it |
+| Settings (`.env`) | Can read only its own |
+| Logs and reports | Can write in their folders |
+| `sudo`, `docker`, SSH | No access |
+
+pm2 also runs as that user, and starts with the server. The steps are in [references/deployment.md](references/deployment.md).
 
 ## What it costs
 
