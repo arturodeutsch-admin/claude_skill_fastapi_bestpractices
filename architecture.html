@@ -27,7 +27,7 @@ figure{margin:20px 0}figcaption{color:var(--mut);font-size:14.5px;margin-top:10p
 </style></head><body><main>
 
 <h1>Layered FastAPI architecture, one file per route</h1>
-<p class="by">Strategy of the <code>fastapi-route-per-file</code> skill, version 1.5.0. Author: <a href="https://www.linkedin.com/in/arturo-deutsch/">Arturo Deutsch</a>. MIT License.</p>
+<p class="by">Strategy of the <code>fastapi-route-per-file</code> skill, version 1.6.0. Author: <a href="https://www.linkedin.com/in/arturo-deutsch/">Arturo Deutsch</a>. MIT License.</p>
 
 <p><strong>The strategy is a layered (N-tier) API with a data access layer based on stored procedures, for SQL Server or PostgreSQL.</strong> It is a practical, REST-style FastAPI project: <code>logic/</code> is the application or use-case layer, and <code>services/</code> is the integration layer, with one adapter for each external system.</p>
 <p>On top of the layers, there is one rule about files: each route has its own. A developer can add or change a route without opening the ones already in production.</p>
@@ -70,6 +70,7 @@ figure{margin:20px 0}figcaption{color:var(--mut);font-size:14.5px;margin-top:10p
 
 <h2>One file per route</h2>
 <pre><code>main.py                           creates the app and loads each area
+new_route.py                      creates a blank route
 core/                             settings, security, errors, Swagger, loader
 database/client.py                SQL Server or PostgreSQL
 services/                         one adapter per external system
@@ -184,6 +185,8 @@ def register_loan(body: Request, user: ..., db: ...) -&gt; dict:
 <ul>
 <li><strong>The test <code>test_route_files.py</code></strong> reads the imports. It fails if a layer uses one above it, if <code>logic/</code> imports FastAPI, or if two routes depend on each other.</li>
 <li><strong>The test <code>test_swagger.py</code></strong> fails if a route has no summary, response model or field descriptions.</li>
+<li><strong>The script <code>new_route.py</code></strong> creates each new route with the same form, and a test fails until it is finished.</li>
+<li><strong>The audit</strong> reviews a project, also one created without this skill, and shows the progress in an HTML page.</li>
 <li><strong>The list of public routes</strong> is in <code>test_route_files.py</code>. Opening a route to the public is a visible decision in the review.</li>
 <li><strong>The loader</strong> requires a token by default, and refuses broken files and repeated URLs.</li>
 </ul>
@@ -252,8 +255,8 @@ def register_loan(body: Request, user: ..., db: ...) -&gt; dict:
 <h2>Add a route</h2>
 <ol>
 <li>Confirm the procedure, its parameters, columns and error codes, and who may call it.</li>
-<li>Create the file in <code>routes/&lt;area&gt;/</code> with its models, summary, field descriptions and errors.</li>
-<li>Create the file with the same name in <code>logic/&lt;area&gt;/</code>.</li>
+<li>Run <code>python new_route.py</code>. It asks for the name and creates the blank files.</li>
+<li>Write the models, field descriptions and errors in <code>routes/&lt;area&gt;/</code>, and the use case in <code>logic/&lt;area&gt;/</code>.</li>
 <li>Test a valid request, an invalid one, one without a token, an empty result, a controlled error and a database error.</li>
 <li>Run all the tests, look at the route in Swagger, and check that no other route changed.</li>
 </ol>

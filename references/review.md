@@ -2,6 +2,8 @@
 
 Author: Arturo Deutsch
 
+For a full audit with an HTML report, start in [audit.md](audit.md). This is its checklist.
+
 ## How to review
 
 1. Read the code, settings and deployment files. Ask about the size, the clients and what cannot change, if it matters for the result.
@@ -20,6 +22,7 @@ Never write passwords, keys or personal data in the report.
 - `async def` routes that call blocking drivers.
 - A loader that hides files that fail to load.
 - No circular dependencies between folders.
+- Blank routes that were never finished, and areas that `main.py` does not load.
 - Settings in one place, with no addresses, e-mails or passwords in the code.
 
 **Access**

@@ -1,10 +1,10 @@
 # fastapi-route-per-file
 
-Claude Code skill to create, extend, split and review FastAPI APIs with **one file per route**. The architecture is layered (N-tier): `routes/` handles HTTP and defines the Pydantic models, `logic/` holds the use cases, `database/` calls the stored procedures of SQL Server or PostgreSQL and `services/` connects to external systems. This way, adding or changing a route does not touch the ones already in production.
+Claude Code skill to create, extend, split and audit FastAPI APIs with **one file per route**. The architecture is layered (N-tier): `routes/` handles HTTP and defines the Pydantic models, `logic/` holds the use cases, `database/` calls the stored procedures of SQL Server or PostgreSQL and `services/` connects to external systems. This way, adding or changing a route does not touch the ones already in production.
 
 **The full strategy is explained in [architecture.md](architecture.md)**, which can be read here on GitHub. The same content is in [architecture.html](architecture.html), to open in a browser after downloading it.
 
-**Author:** [Arturo Deutsch](https://www.linkedin.com/in/arturo-deutsch/) · **Version:** 1.5.0 · **License:** [MIT](LICENSE) · [Changelog](CHANGELOG.md)
+**Author:** [Arturo Deutsch](https://www.linkedin.com/in/arturo-deutsch/) · **Version:** 1.6.0 · **License:** [MIT](LICENSE) · [Changelog](CHANGELOG.md)
 
 ## Installation
 
@@ -14,7 +14,7 @@ For all your projects:
 git clone https://github.com/arturodeutsch-admin/claude_skill_fastapi_bestpractices.git fastapi-route-per-file
 cd fastapi-route-per-file
 mkdir -p ~/.claude/skills/fastapi-route-per-file
-cp -r SKILL.md references assets ~/.claude/skills/fastapi-route-per-file/
+cp -r SKILL.md references assets scripts ~/.claude/skills/fastapi-route-per-file/
 ```
 
 For a single project, use `.claude/skills/fastapi-route-per-file` inside its folder.
@@ -27,7 +27,22 @@ Claude uses it when the task matches, or you can call it with `/fastapi-route-pe
 
 - "Add a route in loans that calls procedure X"
 - "Split the printing routes into one file per route"
-- "Review the structure and security of this API"
+- "Audit this project and create the HTML report"
+- "Audit it again and show the progress"
+
+## Add a route
+
+Every project includes `new_route.py`. It asks for the name of the route, creates its blank files and its test, and changes `main.py` only if the area is new:
+
+```bash
+python new_route.py
+```
+
+A test fails until the route is finished, so a blank route does not reach production. See [references/new-route.md](references/new-route.md).
+
+## Audit an existing project
+
+The skill also works with projects that were not created with it, and does not change them. Claude reviews the code and creates an HTML page with each finding, its risk, its evidence and how to fix it. The next audits show the progress. See [references/audit.md](references/audit.md).
 
 ## Database
 
@@ -76,7 +91,11 @@ The limit of login attempts does not protect against DDoS attacks: those are sto
 | `references/deployment.md` | Running it with pm2 and a restricted user |
 | `references/features.md` | Menu of the database and the optional features |
 | `references/practices.md` | General limits, passwords, several databases, audit log, cache and messages in several languages |
-| `references/review.md` | Checklist to review a project |
+| `references/new-route.md` | How `new_route.py` works |
+| `references/audit.md` | Audit of an existing project, with its HTML report |
+| `references/review.md` | Checklist of the audit |
+| `scripts/audit.py` | Reads the facts of a project and creates the report |
+| `assets/new_route.py` | Creates a blank route. It is copied to each project |
 | `assets/databases/` | Database client and its tests, for SQL Server and PostgreSQL |
 | `assets/auth/` | Token, sessions, limit of attempts and their tests |
 | `assets/optional/` | Code of the optional features |

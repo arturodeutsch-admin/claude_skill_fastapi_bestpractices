@@ -4,6 +4,21 @@ Changes to the `fastapi-route-per-file` skill. The newest version comes first, a
 
 **Author:** Arturo Deutsch
 
+## [1.6.0] - 2027-01-01
+
+### Added
+
+- Audit of existing projects, also those not created with this skill. `scripts/audit.py` reads the facts of the code without running it, and creates an HTML report of the findings.
+- Progress between audits: what was fixed, what is new and what was opened again. A finding cannot disappear, and texts that look like a password are refused.
+- `new_route.py`, for every project: it asks for the name of a route and creates its blank files and its test. It loads the area and adds the route to the public list when needed.
+- Two tests in `test_route_files.py`: no blank route is left, and every area is loaded by `main.py`.
+- `references/audit.md` and `references/new-route.md`.
+
+### Changed
+
+- New routes start with `new_route.py` instead of copying the example.
+- The installation also copies the `scripts` folder.
+
 ## [1.5.0] - 2027-01-01
 
 ### Added

@@ -106,6 +106,7 @@ Move code to `_shared.py` only when several routes must change together, such as
 5. **Move each route:** definition, use case and a model with only its fields. Copy types and defaults exactly: the same field may be a number in one route and text in another.
 6. **After each group,** run all the tests and compare the OpenAPI document with the saved one. It must be identical, apart from the order.
 7. **Delete the old files** only when nothing imports them.
+8. **Add `new_route.py`**, adapted to the form of the routes, so that the next ones start well. See [new-route.md](new-route.md).
 
 A smaller model has one visible effect: fields that the client sends but the route does not use no longer appear in logs that print the model.
 

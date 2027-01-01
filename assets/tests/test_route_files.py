@@ -60,3 +60,19 @@ def test_public_routes_are_the_expected_ones():
             if "PUBLIC" in names and ast.literal_eval(node.value) is True:
                 public.add(f"{file.parent.name}/{file.stem}")
     assert public == PUBLIC_ROUTES
+
+
+def test_every_area_is_loaded():
+    """A folder that main.py does not load would be a route that does not exist, without any error."""
+    loaded = {name.split(".")[1] for name in imports(ROOT / "main.py") if name.startswith("routes.")}
+    assert {file.parent.name for file in ROUTES} <= loaded
+
+
+def test_no_blank_routes_are_left():
+    """new_route.py creates them. Write the use case, or delete the files of the route."""
+    blank = []
+    for file in (ROOT / "logic").rglob("*.py"):
+        for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Raise) and "NotImplementedError" in ast.dump(node):
+                blank.append(file.relative_to(ROOT).as_posix())
+    assert blank == []
