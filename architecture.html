@@ -27,7 +27,7 @@ figure{margin:20px 0}figcaption{color:var(--mut);font-size:14.5px;margin-top:10p
 </style></head><body><main>
 
 <h1>Layered FastAPI architecture, one file per route</h1>
-<p class="by">Strategy of the <code>fastapi-route-per-file</code> skill, version 1.4.1. Author: <a href="https://www.linkedin.com/in/arturo-deutsch/">Arturo Deutsch</a>. MIT License.</p>
+<p class="by">Strategy of the <code>fastapi-route-per-file</code> skill, version 1.5.0. Author: <a href="https://www.linkedin.com/in/arturo-deutsch/">Arturo Deutsch</a>. MIT License.</p>
 
 <p><strong>The strategy is a layered (N-tier) API with a data access layer based on stored procedures, for SQL Server or PostgreSQL.</strong> It is a practical, REST-style FastAPI project: <code>logic/</code> is the application or use-case layer, and <code>services/</code> is the integration layer, with one adapter for each external system.</p>
 <p>On top of the layers, there is one rule about files: each route has its own. A developer can add or change a route without opening the ones already in production.</p>
@@ -152,6 +152,16 @@ def register_loan(body: Request, user: ..., db: ...) -&gt; dict:
 </table></div>
 <p>Messages never include table names, SQL text or answers from other systems. The detail goes to the log.</p>
 
+<h2>Login and sessions</h2>
+<p>In every API with a login, <strong>sessions and failed logins are kept in Redis</strong>, shared by all the servers. A user can log in to one server and the load balancer can send the next request to another.</p>
+<div class="wrap"><table>
+<tr><th></th><th>With Redis</th><th>If Redis fails</th></tr>
+<tr><td>Token</td><td>Signature, expiry and session</td><td>Signature and expiry</td></tr>
+<tr><td>Login attempts</td><td>Limited by user and by address</td><td>Not limited</td></tr>
+<tr><td>Logout</td><td>Closes the session in all the servers</td><td>Answers 503</td></tr>
+</table></div>
+<p><strong>A Redis failure does not stop the API</strong>, but it lowers the protection, so the error in the log needs an alert. Users who log in during the failure must do it again when Redis is back. The details are in <code>references/auth.md</code>.</p>
+
 <h2>Swagger</h2>
 <p><strong>Every new route is documented from its own file</strong>, so the documentation changes together with the code. FastAPI creates the page in <code>/docs</code>.</p>
 <ul>
@@ -180,12 +190,10 @@ def register_loan(body: Request, user: ..., db: ...) -&gt; dict:
 <p>These checks only protect production if they run before every deployment, ideally on each pull request.</p>
 
 <h2>What is required and what is optional</h2>
-<p><strong>The structure is required</strong>: folders, layers, one file per route, token by default, Swagger and the tests that check them. A database must be chosen, SQL Server or PostgreSQL.</p>
+<p><strong>The structure is required</strong>: folders, layers, one file per route, token by default, Swagger and the tests that check them. An API with a login also needs its sessions in Redis. A database must be chosen, SQL Server or PostgreSQL.</p>
 <p><strong>The rest is chosen from a menu.</strong> When a project is created, the skill asks for the database, SQL Server or PostgreSQL, and which features to include. It adds only those and records the choice in <code>docs/features.md</code>. The menu can be opened again with <code>/fastapi-route-per-file features</code>.</p>
 <div class="wrap"><table>
 <tr><th>Feature</th><th>What it does</th><th>Needs</th></tr>
-<tr><td>Rate limiting</td><td>Limits attempts of login and recovery codes</td><td>Redis</td></tr>
-<tr><td>Sessions with logout</td><td>Closes a session before its token expires</td><td>Redis</td></tr>
 <tr><td>Password migration</td><td>Moves from MD5 to bcrypt or Argon2</td><td>Finding every system that reads them</td></tr>
 <tr><td>Error tracking</td><td>Sends unexpected errors to Rollbar or Sentry</td><td>An account</td></tr>
 <tr><td>Audit log</td><td>Saves each request, with an ID</td><td>A database for the records</td></tr>
@@ -194,7 +202,7 @@ def register_loan(body: Request, user: ..., db: ...) -&gt; dict:
 <tr><td>Read cache</td><td>Copy of queries that are read a lot</td><td>Redis</td></tr>
 <tr><td>Several languages</td><td>Messages by code and language</td><td>A table or file with the texts</td></tr>
 </table></div>
-<p>Both databases, rate limiting and Rollbar come with code and tests. The others are written for each project.</p>
+<p>Both databases, the login and Rollbar come with code and tests. The others are written for each project.</p>
 
 <h3>Three levels of protection</h3>
 <ul>
@@ -208,7 +216,7 @@ def register_loan(body: Request, user: ..., db: ...) -&gt; dict:
 <div class="wrap"><table>
 <tr><th>Need</th><th>Practice</th><th>Layer</th></tr>
 <tr><td>Stop password guessing</td><td>Limits by user and address, called before checking the password</td><td><code>logic/</code>, <code>services/</code></td></tr>
-<tr><td>Log out or close a session</td><td>Active sessions in a shared store, checked in one place</td><td><code>core/</code></td></tr>
+<tr><td>Log out or close a session</td><td>Active sessions in Redis, checked in one place</td><td><code>core/</code>, <code>services/</code></td></tr>
 <tr><td>Leave MD5 behind</td><td>Change each password to bcrypt or Argon2 at login, after finding every system that reads it</td><td><code>logic/</code></td></tr>
 <tr><td>One database per client</td><td>Name taken from the main database, access checked, connections reused</td><td><code>database/</code></td></tr>
 <tr><td>Procedures that print messages</td><td>Advance to the first result with columns</td><td><code>database/</code></td></tr>
@@ -220,6 +228,17 @@ def register_loan(body: Request, user: ..., db: ...) -&gt; dict:
 <tr><td>Several languages</td><td>Message codes, with the texts in a table</td><td><code>logic/</code></td></tr>
 <tr><td>Slow queries</td><td><code>def</code> routes with blocking drivers, so one does not stop the rest</td><td><code>routes/</code></td></tr>
 </table></div>
+
+<h2>How it runs</h2>
+<p><strong>With pm2, under its own user without login, never as root.</strong> If the API or a package has a flaw, the attacker gets only what that user can do.</p>
+<div class="wrap"><table>
+<tr><th></th><th>The restricted user</th></tr>
+<tr><td>Code</td><td>Can read it, not change it</td></tr>
+<tr><td>Settings (<code>.env</code>)</td><td>Can read only its own</td></tr>
+<tr><td>Logs and reports</td><td>Can write in their folders</td></tr>
+<tr><td><code>sudo</code>, <code>docker</code>, SSH</td><td>No access</td></tr>
+</table></div>
+<p>pm2 also runs as that user, and starts with the server. The steps are in <code>references/deployment.md</code>.</p>
 
 <h2>What it costs</h2>
 <ul>

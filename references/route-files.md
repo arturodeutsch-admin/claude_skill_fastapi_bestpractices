@@ -34,7 +34,7 @@ app.include_router(load_area(routes.loans, prefix="/loans", require_user=require
 - adds to Swagger the group of the area and the errors 401, 422 and 500;
 - fails at startup if a file does not import, has no `router`, has more than one route, or repeats a URL.
 
-`require_user` is the project's dependency: it validates the token and returns the user, or raises 401.
+`require_user` validates the token and its session and returns the user, or raises 401. It is in `assets/auth/core/security.py`: see [auth.md](auth.md).
 
 ## Route form
 

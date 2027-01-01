@@ -6,6 +6,8 @@ The user chooses the database and what else the project includes. The structure 
 
 Folders and layers, one file per route and per use case, own models, token by default, SQL parameters, timeouts, errors without internal details, Swagger (closed by default in production), `test_route_files.py` and `test_swagger.py`.
 
+**If the API has a login**, also the sessions and the limit of attempts in Redis, following [auth.md](auth.md). Do not offer them as an option. Say that they need a Redis, and ask whether there is one that the project can use.
+
 ## When to show the menu
 
 - When creating a project.
@@ -24,9 +26,7 @@ Do not show it when adding or changing a route. If the project has `docs/feature
 |---|---|---|---|
 | Database (required) | SQL Server | Calls stored procedures | The ODBC driver of the system |
 | | PostgreSQL | Calls functions that return rows | Nothing else |
-| Protection | Rate limiting (recommended if there is a login) | Limits attempts of login and recovery codes | Redis |
-| | Sessions with logout | Closes a session before its token expires | Redis |
-| | Password migration | Moves from MD5 to bcrypt or Argon2 at login | Finding every system that reads the passwords |
+| Protection | Password migration | Moves from MD5 to bcrypt or Argon2 at login | Finding every system that reads the passwords |
 | | None | | |
 | Operation | Error tracking | Sends unexpected errors to Rollbar or Sentry | An account and its token |
 | | Audit log | Saves each request, with an ID, in a table | A database for the records |
@@ -37,7 +37,7 @@ Do not show it when adding or changing a route. If the project has `docs/feature
 | | Several languages | Messages by code and language | A table or file with the texts |
 | | None | | |
 
-Ask a second time only for what the choice leaves open: Rollbar or Sentry, and whether there is already a Redis that the project can use. Never ask for a password or token in the chat: the user writes it in `.env`.
+Ask a second time only for what the choice leaves open: Rollbar or Sentry, and whether there is a Redis for the read cache. Never ask for a password or token in the chat: the user writes it in `.env`.
 
 ## After the answer
 
@@ -48,7 +48,7 @@ Ask a second time only for what the choice leaves open: Rollbar or Sentry, and w
 |---|---|---|
 | SQL Server | `assets/databases/sqlserver/`, see [databases.md](databases.md) | `sqlalchemy`, `pyodbc` |
 | PostgreSQL | `assets/databases/postgresql/`, see [databases.md](databases.md) | `sqlalchemy`, `psycopg[binary]` |
-| Rate limiting | `assets/optional/rate_limiting/` | `redis` |
+| Login, if the API has one | `assets/auth/`, see [auth.md](auth.md) | `redis`, `pyjwt` |
 | Error tracking with Rollbar | `assets/optional/rollbar/` | `rollbar` |
 | The others | Written for the project | Depends on the case |
 

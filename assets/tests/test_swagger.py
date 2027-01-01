@@ -6,6 +6,9 @@ import pytest
 
 from main import app
 
+# Public routes that answer 401 to a wrong password. Adjust it to the project.
+LOGINS = {"/auth/login"}
+
 SPEC = app.openapi()
 SCHEMAS = SPEC.get("components", {}).get("schemas", {})
 OPERATIONS = [
@@ -46,4 +49,7 @@ def test_route_is_documented(path, operation):
 
 @pytest.mark.parametrize(("path", "operation"), OPERATIONS)
 def test_protected_routes_have_the_authorize_button(path, operation):
+    if path in LOGINS:
+        assert not operation.get("security")
+        return
     assert ("401" in operation["responses"]) == bool(operation.get("security"))
