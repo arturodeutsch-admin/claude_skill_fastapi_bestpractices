@@ -4,7 +4,7 @@ The user chooses the database and what else the project includes. The structure 
 
 ## Always included, do not ask
 
-Folders and layers, one file per route and per use case, own models, token by default, SQL parameters, timeouts, errors without internal details, Swagger (closed by default in production), `test_route_files.py` and `test_swagger.py`.
+Folders and layers, one file per route and per use case, own models, token by default, SQL parameters, timeouts, errors without internal details, Swagger (closed by default in production), `test_route_files.py`, `test_swagger.py` and `new_route.py` with its test.
 
 **If the API has a login**, also the sessions and the limit of attempts in Redis, following [auth.md](auth.md). Do not offer them as an option. Say that they need a Redis, and ask whether there is one that the project can use.
 

@@ -1,10 +1,10 @@
 ---
 name: fastapi-route-per-file
-description: Build, extend, split and review layered (N-tier) FastAPI backends in which every route has its own file with its Pydantic models, its use case has its own file in logic/, data access goes through stored procedures and services/ holds the adapters to external systems. Use when adding or changing a route or endpoint, creating a FastAPI project, splitting a large routes, logic or models file, migrating an API to Python, defining Pydantic models for a route, adding login, sessions or attempt limits with Redis, choosing optional features such as Rollbar, or reviewing the structure, security or architecture of a Python API, especially one that uses SQL Server or PostgreSQL.
+description: Build, extend, split and review layered (N-tier) FastAPI backends in which every route has its own file with its Pydantic models, its use case has its own file in logic/, data access goes through stored procedures and services/ holds the adapters to external systems. Use when adding or changing a route or endpoint, creating a FastAPI project, splitting a large routes, logic or models file, migrating an API to Python, defining Pydantic models for a route, adding login, sessions or attempt limits with Redis, choosing optional features such as Rollbar, adding a blank route with new_route.py, or reviewing or auditing the structure, security or architecture of an existing Python API with an HTML report, especially one that uses SQL Server or PostgreSQL.
 license: MIT
 metadata:
   author: Arturo Deutsch
-  version: 1.5.0
+  version: 1.6.0
 ---
 
 # FastAPI in layers: one file per route
@@ -43,6 +43,7 @@ Imports go down only: `routes` → `logic` → `database` and `services` → `co
 
 ```
 main.py                 creates the app and loads each area
+new_route.py            creates a blank route
 core/                   settings, security, errors, route loader, base models
 database/               connections and stored procedure calls
 services/               one adapter per external system
@@ -54,6 +55,7 @@ routes/<area>/
   <route_name>.py       one route
 tests/
   test_route_files.py   checks the layers and the public routes
+  test_new_route.py     checks new_route.py
   test_swagger.py       checks that every route is documented
   <area>/test_<route_name>.py
 ```
@@ -77,15 +79,16 @@ Look at the project first and follow what it already has:
 3. Set up the database following [references/databases.md](references/databases.md).
 4. Set up Swagger following [references/swagger.md](references/swagger.md), closed by default in production.
 5. If the API has a login, add the sessions and the limit of attempts following [references/auth.md](references/auth.md). They are not optional.
-6. Add only what was chosen, and record it in `docs/features.md`.
+6. Copy `assets/new_route.py` next to `main.py`, with its test, and mention it in the README of the project.
+7. Add only what was chosen, and record it in `docs/features.md`.
 
 Show the same menu when the user asks to add or remove features. Do not show it when adding a route.
 
 ### Add a route
 
 1. Confirm the area, method, URL, stored procedure, parameters, result columns, controlled error codes and who may call it. Ask for what cannot be found; do not guess the columns of a procedure.
-2. Create `routes/<area>/<name>.py` and `logic/<area>/<name>.py` from the example in `assets/`.
-3. Write the models following [references/pydantic.md](references/pydantic.md).
+2. Create the blank files with `python new_route.py <area> <name> --summary "..."`, following [references/new-route.md](references/new-route.md). Do what it prints as `BY HAND`. If the project does not have the script, create `routes/<area>/<name>.py` and `logic/<area>/<name>.py` from the example in `assets/`, and offer to add it.
+3. Write the use case, and the models following [references/pydantic.md](references/pydantic.md).
 4. Add its test: valid request, missing or invalid field, no token, empty result, controlled error and database error.
 5. Run all the tests. Check with `git diff --stat` that no other route changed.
 
@@ -111,9 +114,11 @@ Follow [references/auth.md](references/auth.md). If the API is already in use, t
 
 With pm2, under its own restricted user without login, never as root. Follow [references/deployment.md](references/deployment.md), and include `ecosystem.config.js` in new projects.
 
-### Review a project
+### Audit an existing project
 
-Use [references/review.md](references/review.md). Report only what the code or a test shows, with file and line.
+Follow [references/audit.md](references/audit.md): read the project without changing it, and create the HTML report with `scripts/audit.py`. If there is an earlier audit, make the next version and show the progress.
+
+For a quick review without a report, use [references/review.md](references/review.md). In both, report only what the code or a test shows, with file and line.
 
 ## Always
 

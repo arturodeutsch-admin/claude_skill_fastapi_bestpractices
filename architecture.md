@@ -1,6 +1,6 @@
 # Layered FastAPI architecture, one file per route
 
-Strategy of the `fastapi-route-per-file` skill, version 1.5.0. Author: [Arturo Deutsch](https://www.linkedin.com/in/arturo-deutsch/). MIT License.
+Strategy of the `fastapi-route-per-file` skill, version 1.6.0. Author: [Arturo Deutsch](https://www.linkedin.com/in/arturo-deutsch/). MIT License.
 
 **The strategy is a layered (N-tier) API with a data access layer based on stored procedures, for SQL Server or PostgreSQL.** It is a practical, REST-style FastAPI project: `logic/` is the application or use-case layer, and `services/` is the integration layer, with one adapter for each external system.
 
@@ -63,6 +63,7 @@ In many projects, “services” means business logic. Here it does not. `logic/
 
 ```text
 main.py                           creates the app and loads each area
+new_route.py                      creates a blank route
 core/                             settings, security, errors, Swagger, loader
 database/client.py                SQL Server or PostgreSQL
 services/                         one adapter per external system
@@ -190,6 +191,8 @@ In every API with a login, **sessions and failed logins are kept in Redis**, sha
 
 - **The test `test_route_files.py`** reads the imports. It fails if a layer uses one above it, if `logic/` imports FastAPI, or if two routes depend on each other.
 - **The test `test_swagger.py`** fails if a route has no summary, response model or field descriptions.
+- **The script `new_route.py`** creates each new route with the same form, and a test fails until it is finished.
+- **The audit** reviews a project, also one created without this skill, and shows the progress in an HTML page.
 - **The list of public routes** is in `test_route_files.py`. Opening a route to the public is a visible decision in the review.
 - **The loader** requires a token by default, and refuses broken files and repeated URLs.
 
@@ -263,7 +266,7 @@ For an API with three or four simple routes, this is more structure than needed.
 ## Add a route
 
 1. Confirm the procedure, its parameters, columns and error codes, and who may call it.
-2. Create the file in `routes/<area>/` with its models, summary, field descriptions and errors.
-3. Create the file with the same name in `logic/<area>/`.
+2. Run `python new_route.py`. It asks for the name and creates the blank files.
+3. Write the models, field descriptions and errors in `routes/<area>/`, and the use case in `logic/<area>/`.
 4. Test a valid request, an invalid one, one without a token, an empty result, a controlled error and a database error.
 5. Run all the tests, look at the route in Swagger, and check that no other route changed.
