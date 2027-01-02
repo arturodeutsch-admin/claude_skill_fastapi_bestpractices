@@ -8,32 +8,62 @@ from services.redis_store import RedisStore
 
 logger = logging.getLogger(__name__)
 
-# Adds one and sets the expiry in a single step: a key can never be left without an expiry.
-HIT = """
-local count = redis.call('INCR', KEYS[1])
-if count == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
-return {count, redis.call('PTTL', KEYS[1])}
+# In one step, so that many attempts at once cannot all pass. Answers which limit was reached, or 0 if it was counted.
+# A blocked attempt is not counted, so the block always ends. A key is never left without an expiry.
+COUNT = """
+for i, key in ipairs(KEYS) do
+  if tonumber(redis.call('GET', key) or 0) >= tonumber(ARGV[i + 1]) then return {i, redis.call('PTTL', key)} end
+end
+for _, key in ipairs(KEYS) do
+  if redis.call('INCR', key) == 1 then redis.call('PEXPIRE', key, ARGV[1]) end
+end
+return {0, 0}
+"""
+# The key may have expired in the meantime: it is not created again.
+GIVE_BACK = """
+for _, key in ipairs(KEYS) do
+  local count = tonumber(redis.call('GET', key) or 0)
+  if count > 1 then redis.call('DECR', key) elseif count == 1 then redis.call('DEL', key) end
+end
+return 0
 """
 
 
 class RateLimiter:
-    def __init__(self, store: RedisStore) -> None:
+    def __init__(self, store: RedisStore, lock_minutes: int = 15) -> None:
+        """lock_minutes: until the attempts are forgotten, from the first one."""
+        if lock_minutes < 1:
+            raise ValueError("LOGIN_LOCK_MINUTES must be 1 or more")
         self._store = store
+        self._milliseconds = lock_minutes * 60_000
 
-    def hit(self, action: str, who: str, *, limit: int, seconds: int) -> None:
-        """Count one attempt. Raises TooManyRequests when there are more than the limit.
+    def count(self, limits: dict[tuple[str, str], int]) -> bool:
+        """Count one attempt in all the limits, or in none if one was reached: then it raises TooManyRequests.
 
-        Without Redis the attempt is allowed: otherwise a Redis failure would stop every login.
+        Each limit is {(name, who): attempts allowed}. The result is False if Redis did not answer. The attempt is
+        allowed: otherwise a Redis failure would stop every login.
         """
-        key = self._key(action, who)
-        count, remaining_ms = self._store.run(lambda redis: redis.eval(HIT, 1, key, seconds * 1000), (0, 0))
-        if count > limit:
-            logger.warning("Rate limit reached: %s", action)
+        names = list(limits)
+        keys = [self._key(*name) for name in names]
+        answer = self._store.run(
+            lambda redis: redis.eval(COUNT, len(keys), *keys, self._milliseconds, *limits.values()), None
+        )
+        if answer is None:
+            return False
+        reached, remaining_ms = answer
+        if reached:
+            logger.warning("Rate limit reached: %s", names[reached - 1][0])
             raise TooManyRequests("Too many attempts. Wait and try again.", max(1, -(-remaining_ms // 1000)))
+        return True
 
-    def reset(self, action: str, who: str) -> None:
-        self._store.run(lambda redis: redis.delete(self._key(action, who)), None)
+    def give_back(self, *names: tuple[str, str]) -> None:
+        """Remove one attempt that should not count."""
+        keys = [self._key(*name) for name in names]
+        self._store.run(lambda redis: redis.eval(GIVE_BACK, len(keys), *keys), None)
 
-    def _key(self, action: str, who: str) -> str:
+    def reset(self, *names: tuple[str, str]) -> None:
+        self._store.run(lambda redis: redis.delete(*(self._key(*name) for name in names)), None)
+
+    def _key(self, name: str, who: str) -> str:
         # Hashed: e-mails and IP addresses are not left readable in Redis.
-        return f"{self._store.prefix}:limit:{action}:{hashlib.sha256(who.encode()).hexdigest()}"
+        return f"{self._store.prefix}:limit:{name}:{hashlib.sha256(who.encode('utf-8', 'replace')).hexdigest()}"

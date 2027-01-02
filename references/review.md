@@ -29,6 +29,7 @@ Never write passwords, keys or personal data in the report.
 - Which routes are public, and does any of them write, send e-mail or use a device?
 - Is the user, client and project of the body checked against the token?
 - Is there a limit of attempts for login and recovery codes? Does a route really call it, and is the count shared by all the processes?
+- Does the limit stop one password tried with many users, many attempts at the same moment, and codes with a new device ID each time? Does an expired token count as a failure by mistake?
 - Is there a maximum request size?
 - Are sessions and failed logins in Redis, or in the memory of one process? Does a login in one server work in another?
 - Is the session checked in one place, or copied in each route? Does logout work after a restart?
