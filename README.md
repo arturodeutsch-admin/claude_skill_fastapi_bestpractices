@@ -4,7 +4,7 @@ Claude Code skill to create, extend, split and audit FastAPI APIs with **one fil
 
 **The full strategy is explained in [architecture.md](architecture.md)**, which can be read here on GitHub. The same content is in [architecture.html](architecture.html), to open in a browser after downloading it.
 
-**Author:** [Arturo Deutsch](https://www.linkedin.com/in/arturo-deutsch/) · **Version:** 1.6.0 · **License:** [MIT](LICENSE) · [Changelog](CHANGELOG.md)
+**Author:** [Arturo Deutsch](https://www.linkedin.com/in/arturo-deutsch/) · **Version:** 1.7.0 · **License:** [MIT](LICENSE) · [Changelog](CHANGELOG.md)
 
 ## Installation
 
@@ -72,7 +72,7 @@ The folder structure and the layers are required, and a database must be chosen.
 
 Rollbar includes code and tests. The others are written for each project. The choice is saved in `docs/features.md`.
 
-The limit of login attempts does not protect against DDoS attacks: those are stopped before the server, with a service such as Cloudflare or the hosting provider.
+After 10 failed logins a user is blocked in that address, and after 100 the address is blocked for every user, which stops one password being tried with many users. The limit of login attempts does not protect against DDoS attacks: those are stopped before the server, with a service such as Cloudflare or the hosting provider.
 
 ## Contents
 

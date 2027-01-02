@@ -1,6 +1,6 @@
 # Layered FastAPI architecture, one file per route
 
-Strategy of the `fastapi-route-per-file` skill, version 1.6.0. Author: [Arturo Deutsch](https://www.linkedin.com/in/arturo-deutsch/). MIT License.
+Strategy of the `fastapi-route-per-file` skill, version 1.7.0. Author: [Arturo Deutsch](https://www.linkedin.com/in/arturo-deutsch/). MIT License.
 
 **The strategy is a layered (N-tier) API with a data access layer based on stored procedures, for SQL Server or PostgreSQL.** It is a practical, REST-style FastAPI project: `logic/` is the application or use-case layer, and `services/` is the integration layer, with one adapter for each external system.
 
@@ -166,6 +166,8 @@ In every API with a login, **sessions and failed logins are kept in Redis**, sha
 | Token | Signature, expiry and session | Signature and expiry |
 | Login attempts | Limited by user and by address | Not limited |
 | Logout | Closes the session in all the servers | Answers 503 |
+
+Failed logins have three counts in 15 minutes, which `LOGIN_LOCK_MINUTES` can change: 10 for a user in an address, 50 for a user in any address, and 100 for an address with any user. The last one stops a single password tried with many users. Each attempt is counted **before checking the password**, so that many at once do not pass, and given back if the login is correct or the database fails. An expired token is not a failed login, so the 401 code is never counted.
 
 **A Redis failure does not stop the API**, but it lowers the protection, so the error in the log needs an alert. Users who log in during the failure must do it again when Redis is back. The details are in [references/auth.md](references/auth.md).
 

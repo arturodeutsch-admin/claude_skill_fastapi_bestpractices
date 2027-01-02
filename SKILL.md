@@ -4,7 +4,7 @@ description: Build, extend, split and review layered (N-tier) FastAPI backends i
 license: MIT
 metadata:
   author: Arturo Deutsch
-  version: 1.6.0
+  version: 1.7.0
 ---
 
 # FastAPI in layers: one file per route
@@ -37,7 +37,7 @@ Imports go down only: `routes` → `logic` → `database` and `services` → `co
 8. **Never skip a file that fails to load.** The application must not start, and the tests must catch it before deployment.
 9. **Use `def`, not `async def`, when the route calls a blocking driver** such as `pyodbc`, `psycopg` or `requests`. In an `async def` route, one slow query stops all the others.
 10. **Every new route is documented in Swagger** from its own file: summary, response model, field descriptions and errors. See [references/swagger.md](references/swagger.md).
-11. **Sessions and failed logins live in Redis**, shared by all the servers, in every API with a login. If Redis fails, the API keeps working and logs an error. See [references/auth.md](references/auth.md).
+11. **Sessions and failed logins live in Redis**, shared by all the servers, in every API with a login. Failed logins are counted by user and by address, before checking the password, and never by the 401 code. If Redis fails, the API keeps working and logs an error. See [references/auth.md](references/auth.md).
 
 ## Layout
 

@@ -27,7 +27,7 @@ figure{margin:20px 0}figcaption{color:var(--mut);font-size:14.5px;margin-top:10p
 </style></head><body><main>
 
 <h1>Layered FastAPI architecture, one file per route</h1>
-<p class="by">Strategy of the <code>fastapi-route-per-file</code> skill, version 1.6.0. Author: <a href="https://www.linkedin.com/in/arturo-deutsch/">Arturo Deutsch</a>. MIT License.</p>
+<p class="by">Strategy of the <code>fastapi-route-per-file</code> skill, version 1.7.0. Author: <a href="https://www.linkedin.com/in/arturo-deutsch/">Arturo Deutsch</a>. MIT License.</p>
 
 <p><strong>The strategy is a layered (N-tier) API with a data access layer based on stored procedures, for SQL Server or PostgreSQL.</strong> It is a practical, REST-style FastAPI project: <code>logic/</code> is the application or use-case layer, and <code>services/</code> is the integration layer, with one adapter for each external system.</p>
 <p>On top of the layers, there is one rule about files: each route has its own. A developer can add or change a route without opening the ones already in production.</p>
@@ -161,6 +161,7 @@ def register_loan(body: Request, user: ..., db: ...) -&gt; dict:
 <tr><td>Login attempts</td><td>Limited by user and by address</td><td>Not limited</td></tr>
 <tr><td>Logout</td><td>Closes the session in all the servers</td><td>Answers 503</td></tr>
 </table></div>
+<p>Failed logins have three counts in 15 minutes, which <code>LOGIN_LOCK_MINUTES</code> can change: 10 for a user in an address, 50 for a user in any address, and 100 for an address with any user. The last one stops a single password tried with many users. Each attempt is counted <strong>before checking the password</strong>, so that many at once do not pass, and given back if the login is correct or the database fails. An expired token is not a failed login, so the 401 code is never counted.</p>
 <p><strong>A Redis failure does not stop the API</strong>, but it lowers the protection, so the error in the log needs an alert. Users who log in during the failure must do it again when Redis is back. The details are in <code>references/auth.md</code>.</p>
 
 <h2>Swagger</h2>

@@ -4,6 +4,22 @@ Changes to the `fastapi-route-per-file` skill. The newest version comes first, a
 
 **Author:** Arturo Deutsch
 
+## [1.7.0] - 2027-01-02
+
+### Added
+
+- The blocking strategy for failed logins, in `references/auth.md`: what each count stops, and why it does not use the 401 code.
+- One count for each address shared by logins and recovery codes, so that changing the user or the device ID does not avoid it.
+- `LOGIN_LOCK_MINUTES`, in `.env`: minutes until the failed logins are forgotten, 15 by default.
+- An IPv6 client is counted by its /64 network.
+- The review checklist covers one password tried with many users, and many attempts at the same moment.
+
+### Changed
+
+- `_shared.attempt(...)` replaces `check_attempts` and `clear_attempts`. Projects that copied `assets/auth/` must copy `rate_limit.py` and `_shared.py` again and change their login.
+- Correct logins and failures of the database no longer count for the address. Its limit goes from 500 to 100, and the time from 10 to 15 minutes.
+- All the limits are checked and counted in one step, and a blocked attempt is not counted.
+
 ## [1.6.0] - 2027-01-01
 
 ### Added
