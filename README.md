@@ -6,6 +6,58 @@ Claude Code skill to create, extend, split and audit FastAPI APIs with **one fil
 
 **Author:** [Arturo Deutsch](https://www.linkedin.com/in/arturo-deutsch/) · **Version:** 1.7.0 · **License:** [MIT](LICENSE) · [Changelog](CHANGELOG.md)
 
+## Features
+
+Included in every project:
+
+| Feature | What it does | Details |
+|---|---|---|
+| One file per route | Each route has its own file, models, use case and test, so a change does not touch the others | [route-files.md](references/route-files.md) |
+| New routes | `new_route.py` asks for the name and creates the blank files | [new-route.md](references/new-route.md) |
+| Database | SQL Server (stored procedures) or PostgreSQL (functions that return rows), with the same `db.call(...)` | [databases.md](references/databases.md) |
+| Validation | Strict Pydantic models for new routes. Existing routes keep their behaviour | [pydantic.md](references/pydantic.md) |
+| Swagger | Each route is documented from its own file. Closed by default in production | [swagger.md](references/swagger.md) |
+| Errors | The right HTTP code for each case, without showing internal details to the client | [architecture.md](architecture.md#errors) |
+| Tests of the structure | They fail if a layer imports the wrong one, a route is public without being listed, or its documentation is missing | [architecture.md](architecture.md#how-the-rules-are-kept) |
+| Running it | pm2 under a restricted user without login, never as root | [deployment.md](references/deployment.md) |
+
+Included in every API with a login, and needs **Redis**:
+
+| Feature | What it does |
+|---|---|
+| Shared sessions | A user can log in to one server and be served by another. Logout closes the session in all of them |
+| Blocking of failed logins | In 15 minutes, blocks a user in an address after 10 failures, a user in any address after 50, and an address with any user after 100 |
+| Works if Redis fails | Tokens are accepted by their signature and expiry, and an error is logged. Meanwhile, attempts are not limited |
+
+The time of the block is set with `LOGIN_LOCK_MINUTES`. See [auth.md](references/auth.md).
+
+For projects that already exist:
+
+| Feature | What it does | Details |
+|---|---|---|
+| Audit | Reviews the code without changing it and creates an HTML report with each finding, its risk, its evidence and how to fix it. The next audits show the progress | [audit.md](references/audit.md) |
+| Split | Moves large files to one file per route, without changing the answers | [route-files.md](references/route-files.md) |
+
+The features that you can choose are in [Optional features](#optional-features).
+
+## Rules
+
+Claude follows these rules when it creates, changes or audits a project:
+
+1. **One route, one file**, with its definition and its `Request` and `Response` models.
+2. **One use case, one file**, with the same name as its route.
+3. **A new route only adds files.** If it needs a change in another route, the design is wrong.
+4. **Models are not shared between routes**, even when the fields are the same.
+5. **Routes do not import each other, and neither do use cases.** What several need goes in a shared file.
+6. **Routes require a token by default.** A public route says so in its own file and is listed in a test.
+7. **New routes validate with Pydantic.** Existing ones do not change until their clients are confirmed.
+8. **A file that fails to load is never skipped.** The application does not start.
+9. **`def`, not `async def`, when the route calls a blocking driver.** Otherwise one slow query stops all the others.
+10. **Every new route is documented in Swagger** from its own file.
+11. **Sessions and failed logins live in Redis**, shared by all the servers.
+
+The layers import only downwards: `routes` → `logic` → `database` and `services` → `core`. The full text of the rules is in [SKILL.md](SKILL.md), and the reasons are in [architecture.md](architecture.md).
+
 ## Installation
 
 For all your projects:
@@ -44,22 +96,6 @@ A test fails until the route is finished, so a blank route does not reach produc
 
 The skill also works with projects that were not created with it, and does not change them. Claude reviews the code and creates an HTML page with each finding, its risk, its evidence and how to fix it. The next audits show the progress. See [references/audit.md](references/audit.md).
 
-## Database
-
-It works with **SQL Server** (stored procedures) and **PostgreSQL** (functions that return rows). Each one has a ready client, with the same `db.call(...)`, so the routes and the use cases are written the same way.
-
-## Swagger
-
-Every new route is documented in Swagger from its own file: summary, fields, answer and errors. A test checks it. The page is closed by default in production.
-
-## Login and sessions
-
-In every API with a login, sessions and failed logins are kept in **Redis** and shared by all the servers: a user can log in to one and be served by another. If Redis fails, the API keeps working with the signature of the token, and logs an error. The code and its tests are included. See [references/auth.md](references/auth.md).
-
-## Running it
-
-The API runs with pm2 under its own restricted user without login, never as root, so a flaw in the API does not give control of the server. The steps, permissions and `ecosystem.config.js` are in [references/deployment.md](references/deployment.md).
-
 ## Optional features
 
 The folder structure and the layers are required, and a database must be chosen. The rest is optional: when creating a project, Claude shows a menu and adds only what is selected. To see it again, type `/fastapi-route-per-file features`.
@@ -72,7 +108,7 @@ The folder structure and the layers are required, and a database must be chosen.
 
 Rollbar includes code and tests. The others are written for each project. The choice is saved in `docs/features.md`.
 
-After 10 failed logins a user is blocked in that address, and after 100 the address is blocked for every user, which stops one password being tried with many users. The limit of login attempts does not protect against DDoS attacks: those are stopped before the server, with a service such as Cloudflare or the hosting provider.
+The limit of login attempts does not protect against DDoS attacks: those are stopped before the server, with a service such as Cloudflare or the hosting provider.
 
 ## Contents
 
