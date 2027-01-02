@@ -12,6 +12,7 @@ Changes to the `fastapi-route-per-file` skill. The newest version comes first, a
 - One count for each address shared by logins and recovery codes, so that changing the user or the device ID does not avoid it.
 - `LOGIN_LOCK_MINUTES`, in `.env`: minutes until the failed logins are forgotten, 15 by default.
 - An IPv6 client is counted by its /64 network.
+- The README lists the features and the rules.
 - The review checklist covers one password tried with many users, and many attempts at the same moment.
 
 ### Changed
