@@ -1,5 +1,13 @@
 # fastapi-route-per-file
 
+## About the author
+
+I'm [Arturo Deutsch](https://www.linkedin.com/in/arturo-deutsch/), a Chief Technology Officer with more than 20 years of experience in software, cloud and IoT. I have led technology for international companies in RFID, GPS fleet tracking and cloud consulting, with teams and clients in the United States, Chile and Colombia. I also founded a GPS tracking company, and I mentor technology startups.
+
+My work covers SaaS platforms, AWS architecture, connected hardware and the modernization of older systems. I created this skill to share a practice I value in that work: adding or changing one part of an API without putting at risk what already runs in production.
+
+## About the skill
+
 Claude Code skill to create, extend, split and audit FastAPI APIs with **one file per route**. The architecture is layered (N-tier): `routes/` handles HTTP and defines the Pydantic models, `logic/` holds the use cases, `database/` calls the stored procedures of SQL Server or PostgreSQL and `services/` connects to external systems. This way, adding or changing a route does not touch the ones already in production.
 
 **The full strategy is explained in [architecture.md](architecture.md)**, which can be read here on GitHub. The same content is in [architecture.html](architecture.html), to open in a browser after downloading it.
